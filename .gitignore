@@ -6,6 +6,7 @@ packages/
 *.user
 *.png
 !Assets/**/*.png
+!docs/screenshots/*.png
 # 开发笔记 / 缓存
 .learnings/
 __pycache__/
