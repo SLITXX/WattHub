@@ -4,6 +4,14 @@
 
 原程序是 C# WinForms + GDI+ 手绘界面；本工程保留原项目的 Python 设备读取引擎，只重写 UI 外壳。
 
+## 截图
+
+| 主面板 | 设备详情 |
+|---|---|
+| ![主面板](docs/screenshots/panel.png) | ![设备详情](docs/screenshots/detail.png) |
+
+<img src="docs/screenshots/settings.png" width="360" alt="设置" />
+
 ## 已实现
 
 - 无边框亚克力浮窗（`DesktopAcrylicBackdrop` + DWM 圆角）
