@@ -1,0 +1,640 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Window
+    x:Class="MyFinderBattery.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Grid x:Name="RootGrid" Width="340" Background="Transparent">
+        <Grid x:Name="PagesRoot">
+        <Grid x:Name="DevicePage">
+            <Border x:Name="Panel" CornerRadius="20" BorderThickness="0">
+                <StackPanel x:Name="ContentPanel" Margin="12,12,12,16" Spacing="8">
+
+                    <Canvas x:Name="DevicePanel" Height="0" />
+
+
+
+                    <!-- 底部两组独立小胶囊（按参考图的按键设计）：
+                         左组「刷新 + 已连接/总数」用 secondary 容器色，
+                         右组「本机电量 + 设置 + 更多」用 primary 容器色。
+                         按下某个按钮时它自己整体回弹变宽，同组其它胶囊位移让位。 -->
+                    <Grid x:Name="FooterBar" ColumnSpacing="0" Margin="2,0,2,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel x:Name="FooterLeftGroup" Grid.Column="0"
+                                    Orientation="Horizontal" Spacing="4">
+                            <Button x:Name="RefreshButton" Style="{StaticResource MfFooterSegmentStyle}"
+                                    Width="36" Height="36" CornerRadius="18"
+                                    AutomationProperties.Name="刷新电量"
+                                    Background="{ThemeResource MfSecondaryContainerBrush}">
+                                <FontIcon Glyph="&#xE72C;" FontSize="14" />
+                            </Button>
+                            <!-- 已连接/总数和本机电量共用一个胶囊，中间用 1 DIP 细线分隔。 -->
+                            <Border x:Name="StatusPill" CornerRadius="18" MinHeight="36"
+                                    Padding="12,0" VerticalAlignment="Center"
+                                    Background="{ThemeResource MfSecondaryContainerBrush}">
+                                <StackPanel Orientation="Horizontal" Spacing="8"
+                                            VerticalAlignment="Center">
+                                    <TextBlock x:Name="FooterText" Text="正在识别设备…"
+                                               Style="{StaticResource MfCaptionStyle}"
+                                               FontWeight="SemiBold" MaxWidth="150">
+                                        <!-- 和右侧电量组同一中心线；旧的上移 1 DIP 会让 2/2 偏高。 -->
+                                        <TextBlock.RenderTransform>
+                                            <TranslateTransform Y="1" />
+                                        </TextBlock.RenderTransform>
+                                    </TextBlock>
+                                    <Border x:Name="StatusDivider" Width="1" Height="14"
+                                            Background="{ThemeResource MfOutlineVariantBrush}"
+                                            Opacity="0.45" />
+                                    <StackPanel x:Name="PcBatteryPanel" Orientation="Horizontal"
+                                                Spacing="3" VerticalAlignment="Center">
+                                        <FontIcon x:Name="PcBatteryIcon" Glyph="&#xE7F8;" FontSize="14"
+                                                  VerticalAlignment="Center"
+                                                  Foreground="{ThemeResource MfOnSurfaceVariantBrush}" />
+                                        <TextBlock x:Name="PcBatteryText" FontSize="10" VerticalAlignment="Center"
+                                                   Foreground="{ThemeResource MfOnSurfaceVariantBrush}">
+                                            <!-- 实测这个字体的数字墨迹比图标中心高约 2 DIP，向下补 1 DIP 对齐。 -->
+                                            <TextBlock.RenderTransform>
+                                                <TranslateTransform Y="1" />
+                                            </TextBlock.RenderTransform>
+                                        </TextBlock>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                        <!-- 设置+更多共用一个分段胶囊：外缘 R18，中缝 R4；
+                             两段贴合、总宽固定 72，按下时按权重互相挤压，中缝移动。 -->
+                        <StackPanel x:Name="FooterRightGroup" Grid.Column="2"
+                                    Orientation="Horizontal" Spacing="2"
+                                    Width="86" Height="36">
+                            <Button x:Name="SettingsButton" Style="{StaticResource MfFooterSegmentStyle}"
+                                    Width="42" Height="36" CornerRadius="18,4,4,18"
+                                    AutomationProperties.Name="设置"
+                                    Background="{ThemeResource MfPrimaryContainerBrush}">
+                                <FontIcon Glyph="&#xE713;" FontSize="14" />
+                            </Button>
+                            <Button x:Name="MoreButton" Style="{StaticResource MfFooterSegmentStyle}"
+                                    Width="42" Height="36" CornerRadius="4,18,18,4"
+                                    AutomationProperties.Name="更多"
+                                    Background="{ThemeResource MfPrimaryContainerBrush}">
+                                <FontIcon Glyph="&#xE712;" FontSize="14" />
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <Grid x:Name="DetailPage" Visibility="Collapsed">
+            <Border CornerRadius="20" BorderThickness="0">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <Grid x:Name="DtTitleBar" Height="48" Padding="12,0,8,0" ColumnSpacing="8"
+                          Background="Transparent">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Button x:Name="DtBackButton" Style="{StaticResource MfIconButtonStyle}"
+                                AutomationProperties.Name="返回设备列表" Margin="-8,0,0,0">
+                            <FontIcon Glyph="&#xE72B;" FontSize="12" />
+                        </Button>
+                        <Border x:Name="DtTitleChip" Grid.Column="1" Height="40"
+                                HorizontalAlignment="Left" VerticalAlignment="Center"
+                                CornerRadius="20" Padding="14,0">
+                            <TextBlock x:Name="DtTitle" FontSize="14" FontWeight="SemiBold"
+                                       VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                        </Border>
+                    </Grid>
+
+                    <ScrollViewer x:Name="DtScroll" Grid.Row="1"
+                                  VerticalScrollBarVisibility="Auto"
+                                  VerticalScrollMode="Auto"
+                                  HorizontalScrollMode="Disabled"
+                                  HorizontalScrollBarVisibility="Disabled"
+                                  IsTabStop="False">
+                        <StackPanel x:Name="DtContent" Margin="12,0,12,14" Spacing="12" />
+                    </ScrollViewer>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <Grid x:Name="SettingsPage" Visibility="Collapsed">
+            <Border CornerRadius="20" BorderThickness="0">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <Grid x:Name="SpTitleBar" Height="48" Padding="12,0,8,0" ColumnSpacing="8"
+                          Background="Transparent">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Button x:Name="SpBackButton" Style="{StaticResource MfIconButtonStyle}"
+                                AutomationProperties.Name="返回" Margin="-8,0,0,0">
+                            <FontIcon Glyph="&#xE72B;" FontSize="12" />
+                        </Button>
+                        <Border x:Name="SpTitleChip" Grid.Column="1" Grid.ColumnSpan="2"
+                                Height="40" HorizontalAlignment="Left" VerticalAlignment="Center"
+                                CornerRadius="20" Padding="14,0">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <FontIcon x:Name="SpSettingsGlyph" Glyph="&#xE713;" FontSize="15"
+                                          VerticalAlignment="Center" />
+                                <TextBlock x:Name="SpTitleText" Text="设置" FontSize="14"
+                                           FontWeight="SemiBold" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+
+                    <ScrollViewer x:Name="SpSettingsScroll" Grid.Row="1" Padding="12,2,12,12"
+                                  HorizontalContentAlignment="Stretch"
+                                  VerticalScrollBarVisibility="Auto"
+                                  HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel x:Name="SpSettingsContent" Spacing="4" Width="300"
+                                    HorizontalAlignment="Center">
+                            <Border Style="{StaticResource MfCardStyle}">
+                                <StackPanel Spacing="8">
+                                    <TextBlock Text="面板布局" FontSize="14" FontWeight="SemiBold" />
+                                    <Border Background="Transparent"
+                                            CornerRadius="18" Height="42" Padding="3">
+                                        <Grid ColumnSpacing="2">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition x:Name="SpLayoutFullColumn" Width="*" />
+                                                <ColumnDefinition x:Name="SpLayoutTwoColumn" Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <Button x:Name="SpLayoutFullButton" CornerRadius="10"
+                                                    Style="{StaticResource MfSegmentItemStyle}">
+                                                <StackPanel Orientation="Horizontal" Spacing="4"
+                                                            VerticalAlignment="Center">
+                                                    <FontIcon x:Name="SpLayoutFullCheck" Glyph="&#xE73E;"
+                                                              FontSize="12" Opacity="0" VerticalAlignment="Center" />
+                                                    <TextBlock x:Name="SpLayoutFullText" Text="矩形"
+                                                               FontSize="13" FontWeight="SemiBold"
+                                                               VerticalAlignment="Center" />
+                                                </StackPanel>
+                                            </Button>
+                                            <Button x:Name="SpLayoutTwoButton" Grid.Column="1" CornerRadius="10"
+                                                    Style="{StaticResource MfSegmentItemStyle}">
+                                                <StackPanel Orientation="Horizontal" Spacing="4"
+                                                            VerticalAlignment="Center">
+                                                    <FontIcon x:Name="SpLayoutTwoCheck" Glyph="&#xE73E;"
+                                                              FontSize="12" Opacity="0" VerticalAlignment="Center" />
+                                                    <TextBlock x:Name="SpLayoutTwoText" Text="胶囊"
+                                                               FontSize="13" FontWeight="SemiBold"
+                                                               VerticalAlignment="Center" />
+                                                </StackPanel>
+                                            </Button>
+                                        </Grid>
+                                    </Border>
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource MfCardStyle}">
+                                <StackPanel Spacing="8">
+                                    <TextBlock Text="电量背景" FontSize="14" FontWeight="SemiBold" />
+                                    <Border Background="Transparent"
+                                            CornerRadius="18" Height="42" Padding="3">
+                                        <Grid ColumnSpacing="2">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition x:Name="SpProgressWavyColumn" Width="*" />
+                                                <ColumnDefinition x:Name="SpProgressCircleColumn" Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <Button x:Name="SpProgressWavyButton" CornerRadius="10"
+                                                    Style="{StaticResource MfSegmentItemStyle}">
+                                                <StackPanel Orientation="Horizontal" Spacing="4"
+                                                            VerticalAlignment="Center">
+                                                    <FontIcon x:Name="SpProgressWavyCheck" Glyph="&#xE73E;"
+                                                              FontSize="12" Opacity="0" VerticalAlignment="Center" />
+                                                    <TextBlock x:Name="SpProgressWavyText" Text="花瓣背景"
+                                                               FontSize="13" FontWeight="SemiBold"
+                                                               VerticalAlignment="Center" />
+                                                </StackPanel>
+                                            </Button>
+                                            <Button x:Name="SpProgressCircleButton" Grid.Column="1" CornerRadius="10"
+                                                    Style="{StaticResource MfSegmentItemStyle}">
+                                                <StackPanel Orientation="Horizontal" Spacing="4"
+                                                            VerticalAlignment="Center">
+                                                    <FontIcon x:Name="SpProgressCircleCheck" Glyph="&#xE73E;"
+                                                              FontSize="12" Opacity="0" VerticalAlignment="Center" />
+                                                    <TextBlock x:Name="SpProgressCircleText" Text="圆形背景"
+                                                               FontSize="13" FontWeight="SemiBold"
+                                                               VerticalAlignment="Center" />
+                                                </StackPanel>
+                                            </Button>
+                                        </Grid>
+                                    </Border>
+                                </StackPanel>
+                            </Border>
+
+                                                        <Border Style="{StaticResource MfCardStyle}">
+                                <StackPanel Spacing="10">
+                                    <TextBlock Text="主题色" FontSize="14" FontWeight="SemiBold" />
+                                    <Grid ColumnSpacing="12">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Spacing="2" VerticalAlignment="Center">
+                                            <TextBlock Text="深色模式" FontSize="13"
+                                                       FontWeight="SemiBold" />
+                                            <TextBlock x:Name="SpDarkModeStateText" Text="跟随系统"
+                                                       FontSize="12"
+                                                       Foreground="{ThemeResource MfOnSurfaceVariantBrush}" />
+                                        </StackPanel>
+                                        <Grid x:Name="SpDarkModeSwitch" Grid.Column="1"
+                                              Width="52" Height="32" Background="Transparent"
+                                              AutomationProperties.Name="深色模式">
+                                            <Border x:Name="SpDarkModeTrack" Width="52" Height="32"
+                                                    CornerRadius="16" BorderThickness="2"
+                                                    Background="{ThemeResource MfSurfaceContainerHighestBrush}"
+                                                    BorderBrush="{ThemeResource MfOutlineBrush}" />
+                                            <Border x:Name="SpDarkModeThumb" Width="16" Height="16"
+                                                    CornerRadius="8" Margin="8,0,0,0"
+                                                    HorizontalAlignment="Left"
+                                                    VerticalAlignment="Center"
+                                                    Background="{ThemeResource MfOutlineBrush}">
+                                                <Border.RenderTransform>
+                                                    <TranslateTransform x:Name="SpDarkModeThumbTranslate" X="0" />
+                                                </Border.RenderTransform>
+                                                <FontIcon x:Name="SpDarkModeCheck" Glyph="&#xE73E;"
+                                                          FontSize="12" Opacity="0"
+                                                          HorizontalAlignment="Center"
+                                                          VerticalAlignment="Center" />
+                                            </Border>
+                                        </Grid>
+                                    </Grid>
+                                    <StackPanel Orientation="Horizontal" Spacing="8"
+                                                HorizontalAlignment="Center">
+                                        <Button x:Name="SpAccentSystemButton"
+                                                Style="{StaticResource MfChipStyle}">
+                                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                                <FontIcon Glyph="&#xE7F4;" FontSize="16"
+                                                          VerticalAlignment="Center" />
+                                                <TextBlock Text="跟随系统" FontSize="12"
+                                                           VerticalAlignment="Center" />
+                                                <FontIcon x:Name="SpAccentSystemCheck"
+                                                          Glyph="&#xE73E;" FontSize="14"
+                                                          Visibility="Collapsed"
+                                                          VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </Button>
+                                        <Button x:Name="SpAccentCustomButton"
+                                                Style="{StaticResource MfChipStyle}">
+                                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                                <FontIcon x:Name="SpAccentCustomIcon" Glyph="&#xE790;"
+                                                          FontSize="16" VerticalAlignment="Center" />
+                                                <TextBlock Text="自定义" FontSize="12"
+                                                           VerticalAlignment="Center" />
+                                                <FontIcon x:Name="SpAccentCustomCheck"
+                                                          Glyph="&#xE73E;" FontSize="14"
+                                                          Visibility="Collapsed"
+                                                          VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </Button>
+                                    </StackPanel>
+                                    <Border x:Name="SpAccentPickerHost" Visibility="Collapsed"
+                                            CornerRadius="16" Padding="12" BorderThickness="0"
+                                            Background="{ThemeResource MfSurfaceContainerHighestBrush}">
+                                        <StackPanel Spacing="10">
+                                            <Grid ColumnSpacing="10">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <Border x:Name="SpAccentPreviewDot" Width="36" Height="36"
+                                                        CornerRadius="18"
+                                                        Background="{ThemeResource MfPrimaryBrush}"
+                                                        VerticalAlignment="Center" />
+                                                <TextBlock x:Name="SpAccentPreviewHex" Grid.Column="1"
+                                                           Text="#6750A4" FontSize="12"
+                                                           FontWeight="SemiBold"
+                                                           VerticalAlignment="Center"
+                                                           Foreground="{ThemeResource MfOnSurfaceVariantBrush}" />
+                                                <Button x:Name="SpAccentPickerApply" Grid.Column="2"
+                                                        Content="应用" Height="36" CornerRadius="18"
+                                                        Padding="16,0" FontSize="12"
+                                                        Background="{ThemeResource MfPrimaryContainerBrush}"
+                                                        Foreground="{ThemeResource MfOnPrimaryContainerBrush}"
+                                                        Style="{StaticResource MfSegmentStyle}" />
+                                            </Grid>
+                                            <Grid x:Name="SpAccentHueSlider" Height="28"
+                                                  Margin="0,2,0,2" Background="Transparent">
+                                                <Border CornerRadius="14" IsHitTestVisible="False">
+                                                    <Border.Background>
+                                                        <LinearGradientBrush StartPoint="0,0.5"
+                                                                             EndPoint="1,0.5">
+                                                            <GradientStop Color="#C74C4C" Offset="0.0" />
+                                                            <GradientStop Color="#C7894C" Offset="0.0833" />
+                                                            <GradientStop Color="#C7C74C" Offset="0.1667" />
+                                                            <GradientStop Color="#89C74C" Offset="0.25" />
+                                                            <GradientStop Color="#4CC74C" Offset="0.3333" />
+                                                            <GradientStop Color="#4CC789" Offset="0.4167" />
+                                                            <GradientStop Color="#4CC7C7" Offset="0.5" />
+                                                            <GradientStop Color="#4C89C7" Offset="0.5833" />
+                                                            <GradientStop Color="#4C4CC7" Offset="0.6667" />
+                                                            <GradientStop Color="#894CC7" Offset="0.75" />
+                                                            <GradientStop Color="#C74CC7" Offset="0.8333" />
+                                                            <GradientStop Color="#C74C89" Offset="0.9167" />
+                                                            <GradientStop Color="#C74C4C" Offset="1.0" />
+                                                        </LinearGradientBrush>
+                                                    </Border.Background>
+                                                </Border>
+                                                <Border x:Name="SpAccentHueThumb" Width="24" Height="24"
+                                                        CornerRadius="12" BorderThickness="3"
+                                                        BorderBrush="White"
+                                                        HorizontalAlignment="Left"
+                                                        VerticalAlignment="Center"
+                                                        Background="{ThemeResource MfPrimaryBrush}" />
+                                            </Grid>
+                                        </StackPanel>
+                                    </Border>
+                                    <Grid x:Name="SpAccentSwatches" ColumnSpacing="10" RowSpacing="10"
+                                          HorizontalAlignment="Center">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="Auto" />
+                                        </Grid.RowDefinitions>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+
+<Border Style="{StaticResource MfCardStyle}">
+                                <StackPanel Spacing="8">
+                                    <TextBlock Text="托盘图标" FontSize="14" FontWeight="SemiBold" />
+                                    <Grid ColumnSpacing="12">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Spacing="2" VerticalAlignment="Center">
+                                            <TextBlock Text="每台设备一个图标" FontSize="13"
+                                                       FontWeight="SemiBold" />
+                                            <TextBlock x:Name="SpMultiTrayStateText" Text="关（单图标）"
+                                                       FontSize="12"
+                                                       Foreground="{ThemeResource MfOnSurfaceVariantBrush}" />
+                                        </StackPanel>
+                                        <Grid x:Name="SpMultiTraySwitch" Grid.Column="1"
+                                              Width="52" Height="32" Background="Transparent"
+                                              AutomationProperties.Name="每台设备一个托盘图标">
+                                            <Border x:Name="SpMultiTrayTrack" Width="52" Height="32"
+                                                    CornerRadius="16" BorderThickness="2"
+                                                    Background="{ThemeResource MfSurfaceContainerHighestBrush}"
+                                                    BorderBrush="{ThemeResource MfOutlineBrush}" />
+                                            <Border x:Name="SpMultiTrayThumb" Width="16" Height="16"
+                                                    CornerRadius="8" Margin="8,0,0,0"
+                                                    HorizontalAlignment="Left" VerticalAlignment="Center"
+                                                    Background="{ThemeResource MfOutlineBrush}">
+                                                <Border.RenderTransform>
+                                                    <TranslateTransform x:Name="SpMultiTrayThumbTranslate" X="0" />
+                                                </Border.RenderTransform>
+                                                <FontIcon x:Name="SpMultiTrayCheck" Glyph="&#xE73E;"
+                                                          FontSize="12" Opacity="0"
+                                                          HorizontalAlignment="Center"
+                                                          VerticalAlignment="Center" />
+                                            </Border>
+                                        </Grid>
+                                    </Grid>
+                                    <Grid ColumnSpacing="6">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <ComboBox x:Name="SpTrayStyleCombo" Header="图标样式"
+                                                  HorizontalAlignment="Stretch" />
+                                        <ComboBox x:Name="SpTraySourceCombo" Grid.Column="1" Header="显示设备"
+                                                  HorizontalAlignment="Stretch" />
+                                    </Grid>
+                                    <ComboBox x:Name="SpTrayFixedCombo" Header="指定设备"
+                                              HorizontalAlignment="Stretch" />
+                                    <TextBlock x:Name="SpTrayDeviceListLabel" Text="在托盘中显示的设备："
+                                               FontSize="12"
+                                               Foreground="{ThemeResource MfOnSurfaceVariantBrush}" />
+                                    <StackPanel x:Name="SpTrayDeviceList" Spacing="4" />
+                                    <TextBlock x:Name="SpTrayHint" FontSize="12" TextWrapping="Wrap"
+                                               Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                                </StackPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource MfCardStyle}">
+                                <StackPanel Spacing="10">
+                                    <TextBlock Text="提醒" FontSize="14" FontWeight="SemiBold" />
+                                    <Grid ColumnSpacing="12">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Spacing="2" VerticalAlignment="Center">
+                                            <TextBlock Text="低电量通知" FontSize="13"
+                                                       FontWeight="SemiBold" />
+                                            <TextBlock x:Name="SpNotifyStateText" Text="开 · 20"
+                                                       FontSize="12"
+                                                       Foreground="{ThemeResource MfOnSurfaceVariantBrush}" />
+                                        </StackPanel>
+                                        <Grid x:Name="SpNotifyLowSwitch" Grid.Column="1"
+                                              Width="52" Height="32" Background="Transparent"
+                                              AutomationProperties.Name="低电量通知">
+                                            <Border x:Name="SpNotifyLowTrack" Width="52" Height="32"
+                                                    CornerRadius="16" BorderThickness="2"
+                                                    Background="{ThemeResource MfSurfaceContainerHighestBrush}"
+                                                    BorderBrush="{ThemeResource MfOutlineBrush}" />
+                                            <Border x:Name="SpNotifyLowThumb" Width="16" Height="16"
+                                                    CornerRadius="8" Margin="8,0,0,0"
+                                                    BorderThickness="0"
+                                                    HorizontalAlignment="Left" VerticalAlignment="Center"
+                                                    Background="{ThemeResource MfOutlineBrush}">
+                                                <Border.RenderTransform>
+                                                    <TranslateTransform x:Name="SpNotifyLowThumbTranslate" X="0" />
+                                                </Border.RenderTransform>
+                                                <FontIcon x:Name="SpNotifyLowCheck" Glyph="&#xE73E;"
+                                                          FontSize="12" Opacity="0"
+                                                          HorizontalAlignment="Center"
+                                                          VerticalAlignment="Center" />
+                                            </Border>
+                                        </Grid>
+                                    </Grid>
+                                    <Grid ColumnSpacing="8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="触发阈值" FontSize="12"
+                                                   VerticalAlignment="Center"
+                                                   Foreground="{ThemeResource MfOnSurfaceVariantBrush}" />
+                                        <Button x:Name="SpNotifyMinus" Grid.Column="1"
+                                                Style="{StaticResource MfSegmentStyle}"
+                                                Width="32" Height="32" MinWidth="32" Padding="0"
+                                                CornerRadius="16" Content="−" FontSize="16"
+                                                AutomationProperties.Name="降低阈值" />
+                                        <Border Grid.Column="2" Width="50" Height="32"
+                                                CornerRadius="16"
+                                                Background="{ThemeResource MfSurfaceContainerHighestBrush}">
+                                            <TextBlock x:Name="SpNotifyThresholdText" Text="20"
+                                                       FontSize="13" FontWeight="SemiBold"
+                                                       HorizontalAlignment="Center"
+                                                       VerticalAlignment="Center" />
+                                        </Border>
+                                        <Button x:Name="SpNotifyPlus" Grid.Column="3"
+                                                Style="{StaticResource MfSegmentStyle}"
+                                                Width="32" Height="32" MinWidth="32" Padding="0"
+                                                CornerRadius="16" Content="+" FontSize="16"
+                                                AutomationProperties.Name="提高阈值" />
+                                    </Grid>
+                                    <Grid x:Name="SpNotifyChipRow" ColumnSpacing="8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <Button x:Name="SpNotifyChargingChip"
+                                                Style="{StaticResource MfChipStyle}"
+                                                CornerRadius="16"
+                                                HorizontalAlignment="Stretch"
+                                                HorizontalContentAlignment="Center"
+                                                AutomationProperties.Name="开始充电提醒">
+                                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                                <FontIcon x:Name="SpNotifyChargingCheck" Glyph="&#xE73E;"
+                                                          FontSize="14" Visibility="Collapsed"
+                                                          VerticalAlignment="Center" />
+                                                <TextBlock Text="充电提醒" FontSize="12"
+                                                           VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </Button>
+                                        <Button x:Name="SpNotifyChargedChip"
+                                                Grid.Column="1"
+                                                Style="{StaticResource MfChipStyle}"
+                                                CornerRadius="16"
+                                                HorizontalAlignment="Stretch"
+                                                HorizontalContentAlignment="Center"
+                                                AutomationProperties.Name="充满提醒">
+                                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                                <FontIcon x:Name="SpNotifyChargedCheck" Glyph="&#xE73E;"
+                                                          FontSize="14" Visibility="Collapsed"
+                                                          VerticalAlignment="Center" />
+                                                <TextBlock Text="充满提醒" FontSize="12"
+                                                           VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </Button>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource MfCardStyle}">
+                                <StackPanel Spacing="8">
+                                    <TextBlock Text="开机自启" FontSize="14" FontWeight="SemiBold" />
+                                    <ComboBox x:Name="SpStartupCombo" Header="启动方式"
+                                              HorizontalAlignment="Stretch" />
+                                    <TextBlock x:Name="SpStartupHint" FontSize="12" TextWrapping="Wrap"
+                                               Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                                </StackPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource MfCardStyle}">
+                                <StackPanel Spacing="8">
+                                    <TextBlock Text="DPI 调节" FontSize="14" FontWeight="SemiBold" />
+                                    <ComboBox x:Name="SpDpiDeviceCombo" HorizontalAlignment="Stretch"
+                                              PlaceholderText="选择设备" />
+                                    <TextBlock x:Name="SpDpiCurrentText" FontSize="12"
+                                               Foreground="{ThemeResource MfOnSurfaceVariantBrush}" />
+                                    <ScrollViewer x:Name="SpDpiScroll"
+                                                  HorizontalScrollBarVisibility="Auto"
+                                                  VerticalScrollBarVisibility="Disabled"
+                                                  HorizontalScrollMode="Enabled"
+                                                  VerticalScrollMode="Disabled">
+                                        <!-- 底部留出浮层滚动条的高度，避免压住档位数字 -->
+                                        <Grid x:Name="SpDpiStages" ColumnSpacing="6" Margin="0,0,0,12" />
+                                    </ScrollViewer>
+                                    <Grid x:Name="SpDpiCustomRow" Height="40" ColumnSpacing="10"
+                                          Visibility="Collapsed">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="72" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="自定义" FontSize="12" VerticalAlignment="Center"
+                                                   Foreground="{ThemeResource MfOnSurfaceVariantBrush}" />
+                                        <!-- 小尺寸适配：轨道 10、手柄 3×28（按下 2×28），手柄两侧各留 5 DIP 空隙。 -->
+                                        <Grid x:Name="SpDpiSlider" Grid.Column="1" Height="40"
+                                              Background="Transparent" VerticalAlignment="Center">
+                                            <Border x:Name="SpDpiSliderTrackActive" Width="0" Height="10" CornerRadius="5"
+                                                    Background="{ThemeResource MfPrimaryBrush}"
+                                                    HorizontalAlignment="Left" VerticalAlignment="Center" />
+                                            <Border x:Name="SpDpiSliderTrackInactive" Width="0" Height="10" CornerRadius="5"
+                                                    Background="{ThemeResource MfSecondaryContainerBrush}"
+                                                    HorizontalAlignment="Left" VerticalAlignment="Center" />
+                                            <Border x:Name="SpDpiSliderThumb" Width="3" Height="28" CornerRadius="1.5"
+                                                    Background="{ThemeResource MfPrimaryBrush}"
+                                                    HorizontalAlignment="Left" VerticalAlignment="Center" />
+                                            <Border x:Name="SpDpiSliderStopDot" Width="3" Height="3" CornerRadius="1.5"
+                                                    Margin="0,0,5,0" Background="{ThemeResource MfPrimaryBrush}"
+                                                    HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                        </Grid>
+                                        <Grid x:Name="SpDpiValueChip" Grid.Column="2" Width="54" Height="28"
+                                              HorizontalAlignment="Center" VerticalAlignment="Center"
+                                              Background="Transparent">
+                                            <Border x:Name="SpDpiValueChipBg" CornerRadius="14"
+                                                    Background="{ThemeResource MfSurfaceContainerHighestBrush}" />
+                                            <Border x:Name="SpDpiValueHover" CornerRadius="14"
+                                                    Background="{ThemeResource MfOnSurfaceBrush}"
+                                                    Opacity="0" IsHitTestVisible="False" />
+                                            <TextBlock x:Name="SpDpiSliderValue" Margin="8,0" FontSize="13"
+                                                       FontWeight="SemiBold" TextAlignment="Center"
+                                                       HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                       Foreground="{ThemeResource MfOnSurfaceBrush}"
+                                                       IsHitTestVisible="False" />
+                                            <TextBox x:Name="SpDpiValueEdit" Width="54" Height="28" MinHeight="0"
+                                                     Padding="0,6,0,0" FontSize="13" FontWeight="SemiBold"
+                                                     TextAlignment="Center" HorizontalAlignment="Center"
+                                                     VerticalAlignment="Center"
+                                                     VerticalContentAlignment="Center"
+                                                     Visibility="Collapsed"
+                                                     PlaceholderText="输入"
+                                                     Background="{ThemeResource MfSurfaceContainerHighestBrush}"
+                                                     Foreground="{ThemeResource MfOnSurfaceBrush}"
+                                                     BorderThickness="0" InputScope="Number">
+                                                <TextBox.Resources>
+                                                    <SolidColorBrush x:Key="TextControlBackground" Color="Transparent" />
+                                                    <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="Transparent" />
+                                                    <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="Transparent" />
+                                                    <SolidColorBrush x:Key="TextControlBorderBrush" Color="Transparent" />
+                                                    <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="Transparent" />
+                                                    <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="Transparent" />
+                                                    <SolidColorBrush x:Key="TextControlElevationBorderBrush" Color="Transparent" />
+                                                    <SolidColorBrush x:Key="TextControlElevationBorderFocusedBrush" Color="Transparent" />
+                                                    <Thickness x:Key="TextControlBorderThemeThickness">0</Thickness>
+                                                    <Thickness x:Key="TextControlBorderThemeThicknessFocused">0</Thickness>
+                                                </TextBox.Resources>
+                                            </TextBox>
+                                        </Grid>
+                                    </Grid>
+                                    <TextBlock x:Name="SpDpiHint" FontSize="12" TextWrapping="Wrap"
+                                               Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+            </Border>
+        </Grid>
+
+        </Grid>
+    </Grid>
+</Window>

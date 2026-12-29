@@ -1,0 +1,14 @@
+namespace MyFinderBattery
+{
+    [default_interface]
+    runtimeclass MainWindow : Microsoft.UI.Xaml.Window
+    {
+        MainWindow();
+    }
+
+    [default_interface]
+    runtimeclass HoverWindow : Microsoft.UI.Xaml.Window
+    {
+        HoverWindow();
+    }
+}

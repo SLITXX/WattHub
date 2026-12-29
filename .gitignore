@@ -1,0 +1,13 @@
+x64/
+obj/
+Generated Files/
+MyFinderBattery/
+packages/
+*.user
+*.png
+!Assets/**/*.png
+# 开发笔记 / 缓存
+.learnings/
+__pycache__/
+*.pyc
+.vs/
